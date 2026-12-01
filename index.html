@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5fa8">
+<title>유진 발주·입고 현황판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* 레이아웃: 상단 KPI 4칸 → 직출 / 본사입고 / 구매처 품절 목록, 각 행은 1fr auto 2단 그리드 */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --fg:#17202a; --muted:#5d6b7a; --line:#dde3ea;
+  --accent:#1f5fa8; --new-bg:#e6f0fb; --new-line:#b9d3f0;
+  --warn:#c2560a; --warn-bg:#fdf0e4; --ok:#2f7d4f; --ok-bg:#e7f4ec; --flag:#a3261b; --flag-bg:#fbe9e7;
+  --font-text:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1419; --surface:#171e26; --fg:#e6ebf0; --muted:#94a3b3; --line:#2a3440;
+  --accent:#6ea8ea; --new-bg:#15273c; --new-line:#24456b;
+  --warn:#f0954a; --warn-bg:#33230f; --ok:#6fcb93; --ok-bg:#16291d; --flag:#f08a7f; --flag-bg:#351a17; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1419; --surface:#171e26; --fg:#e6ebf0; --muted:#94a3b3; --line:#2a3440;
+  --accent:#6ea8ea; --new-bg:#15273c; --new-line:#24456b;
+  --warn:#f0954a; --warn-bg:#33230f; --ok:#6fcb93; --ok-bg:#16291d; --flag:#f08a7f; --flag-bg:#351a17; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-text);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+h1{font-size:1.35rem;font-weight:700;margin:0;text-wrap:balance}
+.asof{color:var(--muted);font-size:.85rem}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi .lab{font-size:.78rem;color:var(--muted);letter-spacing:.02em}
+.kpi .cnt{font-size:1.5rem;font-weight:700;line-height:1.2}
+.kpi .amt{font-size:.9rem;color:var(--fg)}
+.kpi.main{border-color:var(--accent)}
+.kpi.main .cnt{color:var(--accent)}
+.kpi .note{font-size:.72rem;color:var(--flag);margin-top:2px}
+section{display:flex;flex-direction:column;gap:8px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:2px solid var(--fg);padding-bottom:6px}
+.sh h2{font-size:1.05rem;margin:0;font-weight:700}
+.sh .sum{font-size:.88rem;color:var(--muted);white-space:nowrap}
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:11px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.new{background:var(--new-bg);box-shadow:inset 3px 0 0 var(--accent)}
+.row .l{min-width:0;display:flex;flex-direction:column;gap:2px}
+.row .r{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.item{font-weight:700;overflow-wrap:anywhere}
+.meta{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere}
+.money{font-weight:600;white-space:nowrap}
+.date{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.tag{font-size:.72rem;padding:1px 7px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tag.newtag{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.tag.pend{color:var(--warn);border-color:var(--warn);background:var(--warn-bg)}
+.age{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.age.old{color:var(--warn);font-weight:700}
+.row.unk .item{color:var(--muted)}
+.callout{background:var(--warn-bg);border:1px solid var(--warn);color:var(--fg);border-radius:10px;padding:10px 14px;font-size:.88rem}
+.callout b{color:var(--warn)}
+.foot{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+details.done summary{cursor:pointer;font-weight:700;font-size:1.05rem;padding-bottom:6px;border-bottom:2px solid var(--fg);list-style:none;display:flex;justify-content:space-between;gap:12px}
+details.done summary::-webkit-details-marker{display:none}
+details.done summary .sum{font-weight:400;font-size:.88rem;color:var(--muted)}
+details.done[open] summary{margin-bottom:8px}
+.ok{color:var(--ok)}
+.flag{background:var(--flag-bg);color:var(--flag);border-radius:8px;padding:8px 12px;font-size:.82rem;margin-top:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.row{display:block;padding:0}
+details.row>summary{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:11px 14px;cursor:pointer;list-style:none}
+details.row>summary::-webkit-details-marker{display:none}
+details.row>summary:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.chev{display:inline-block;font-size:.7rem;color:var(--muted);transition:transform .15s}
+details.row[open] .chev{transform:rotate(90deg)}
+.detail{padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:.86rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kv dt{color:var(--muted);white-space:nowrap}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.lines{border:1px solid var(--line);border-radius:8px;overflow-x:auto;background:var(--surface)}
+.lines table{width:100%;border-collapse:collapse;font-size:.84rem}
+.lines th,.lines td{padding:6px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.lines th{border-top:0;color:var(--muted);font-weight:500;background:var(--bg)}
+.lines th:first-child,.lines td:first-child{text-align:left;white-space:normal}
+.hist{margin:0;padding-left:18px;font-size:.84rem;display:flex;flex-direction:column;gap:3px}
+.dh{font-size:.76rem;color:var(--muted);letter-spacing:.03em;margin-bottom:-6px}
+.hint{font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
+.live{font-size:.75rem;color:var(--muted)}
+.live.err{color:var(--flag)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>발주·입고 현황판</h1>
+    <span class="asof" id="asof">불러오는 중…</span>
+  </header>
+  <div class="kpis" id="kpis"></div>
+  <div class="callout" id="callout"></div>
+  <section id="sec-direct"></section>
+  <section id="sec-hq"></section>
+  <section id="sec-soldout"></section>
+  <details class="done" id="sec-done"></details>
+  <div class="foot">
+    <span class="live" id="live"></span>
+    <span>금액은 모두 VAT 포함 총액입니다. 자료에 근거가 없는 값은 '미확인'으로 표시했습니다.</span>
+    <span>파란 배경은 오늘 들어온 발주, 주황 굵은 글씨는 발주 후 7일 이상 지난 품절입니다.</span>
+  </div>
+</div>
+
+<script>
+let DATA=null;
+
+const won = n => n==null ? "미확인" : Math.round(n).toLocaleString("ko-KR")+"원";
+const sum = a => a.reduce((s,r)=>s+(r.amount||0),0);
+const md = d => { const [,m,dd] = d.split("-"); return `${+m}/${+dd}`; };
+const days = d => Math.round((new Date(DATA.today) - new Date(d)) / 86400000);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtN = n => n.toLocaleString("ko-KR",{maximumFractionDigits:2});
+
+function kv(pairs){
+  return `<dl class="kv">${pairs.filter(p=>p).map(([k,v])=>`<dt>${k}</dt><dd>${v==null||v===""?"미확인":v}</dd>`).join("")}</dl>`;
+}
+function vendorBlock(key){
+  const v = DATA.vendors[key];
+  if(!v) return `<div class="dh">구매처 연락처</div>${kv([["구매처",esc(key)],["전화",null]])}`;
+  return `<div class="dh">구매처 연락처</div>${kv([["구매처",esc(v.name)],["전화",v.tel?`<span class="num">${v.tel}</span>`:null],["팩스",v.fax?`<span class="num">${v.fax}</span>`:"–"],["주소",v.addr?esc(v.addr):null]])}`;
+}
+function histBlock(h){
+  return h && h.length ? `<div class="dh">이력·메모</div><ul class="hist">${h.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>` : "";
+}
+function linesBlock(r){
+  if(!r.lines || !r.lines.length) return "";
+  let supply = 0;
+  const rows = r.lines.map(([name,q,p])=>{ const s=q*p; supply+=s; return `<tr><td>${esc(name)}</td><td class="num">${fmtN(q)}</td><td class="num">${p.toLocaleString("ko-KR",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td class="num">${fmtN(Math.round(s))}</td></tr>`; }).join("");
+  const vat = Math.round(supply*0.1), total = Math.round(supply)+vat;
+  const match = total === r.amount;
+  return `<div class="dh">품목별 내역</div><div class="lines"><table>
+    <thead><tr><th>품목[규격]</th><th>수량</th><th>단가</th><th>공급가</th></tr></thead>
+    <tbody>${rows}
+    <tr><td>공급가 합계</td><td></td><td></td><td class="num">${fmtN(Math.round(supply))}</td></tr>
+    <tr><td>부가세 10%</td><td></td><td></td><td class="num">${fmtN(vat)}</td></tr>
+    <tr><td><b>합계(VAT 포함)</b></td><td></td><td></td><td class="num"><b>${fmtN(total)}</b></td></tr></tbody></table></div>
+    ${match?`<span class="hint">수량×단가로 계산한 값이 원장 금액과 일치합니다.</span>`:""}`;
+}
+
+function orderRow(kind){ return r => {
+  const isNew = r.date === DATA.today;
+  const basis = kind==="직출" ? "송장번호 또는 구매확인서" : "구매확인서 + 검수";
+  return `<details class="row${isNew?" new":""}"><summary>
+    <div class="l">
+      <span class="item"><span class="chev">▶</span> ${esc(r.item)}</span>
+      <span class="meta">${esc(r.vendor)} · ${esc(r.to)} · <span class="num">${esc(r.qty)}</span></span>
+      <span class="tags">${isNew?'<span class="tag newtag">오늘 신규</span>':''}<span class="tag pend">${esc(r.status)}</span><span class="tag num">${esc(r.no)}</span></span>
+    </div>
+    <div class="r">
+      <span class="money num">${won(r.amount)}</span>
+      <span class="date num">${md(r.date)}</span>
+    </div></summary>
+    <div class="detail">
+      ${kv([["일자-No.",`<span class="num">${esc(r.no)}</span>`],["구분",kind],["구매처",esc(r.vendor)],["입고처",esc(r.to)],["품목명[규격]",esc(r.item)],["수량",`<span class="num">${esc(r.qty)}</span>`],["단가",`<span class="num">${esc(r.price)}</span>`],["금액(VAT 포함)",`<span class="num">${won(r.amount)}</span>`],["비고",esc(r.status)],["완료 기준",basis]])}
+      ${linesBlock(r)}
+      ${histBlock(r.history)}
+      ${vendorBlock(r.vendor)}
+    </div></details>`;
+};}
+
+function section(id, title, rows, renderer){
+  const el = document.getElementById(id);
+  el.innerHTML = `<div class="sh"><h2>${title}</h2><span class="sum num">${rows.length}건 · ${won(sum(rows))}</span></div>
+    <div class="list">${rows.length ? rows.map(renderer).join("") : '<div class="row"><div class="l"><span class="meta">없음</span></div></div>'}</div>`;
+}
+
+function render(){
+  const d = DATA, open = [...d.direct, ...d.hq];
+  const knownSold = sum(d.soldout), soldTotal = knownSold;
+  const soldCount = d.soldout.length;
+  const doneSum = sum(d.doneToday);
+  const doneMismatch = false;
+
+  document.getElementById("asof").textContent = `기준 ${d.asof} · 항목을 누르면 세부내역이 펼쳐집니다`;
+
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi main"><span class="lab">미처리</span><span class="cnt num">${open.length}건</span><span class="amt num">${won(sum(open))}</span></div>
+    <div class="kpi"><span class="lab">직출</span><span class="cnt num">${d.direct.length}건</span><span class="amt num">${won(sum(d.direct))}</span></div>
+    <div class="kpi"><span class="lab">본사입고</span><span class="cnt num">${d.hq.length}건</span><span class="amt num">${won(sum(d.hq))}</span></div>
+    <div class="kpi"><span class="lab">오늘 완료</span><span class="cnt num ok">${d.doneToday.length}건</span><span class="amt num">${won(doneSum)}</span></div>`;
+
+  const sorted = [...d.soldout].sort((a,b)=> a.date.localeCompare(b.date));
+  const oldest = sorted.filter(r => days(r.date) === days(sorted[0].date));
+  document.getElementById("callout").innerHTML =
+    `<b>최우선 확인</b> · ${md(sorted[0].date)} 발주 ${esc(sorted[0].vendor)} ${oldest.map(r=>esc(r.item)).join(", ")} ${oldest.length}건이 <b>${days(sorted[0].date)}일째</b> 미입고입니다.`;
+
+  section("sec-direct", "직출", d.direct, orderRow("직출"));
+  section("sec-hq", "본사입고", d.hq, orderRow("본사입고"));
+
+  const soldRow = r => { const a = days(r.date); return `<details class="row"><summary>
+      <div class="l">
+        <span class="item"><span class="chev">▶</span> ${esc(r.item)}</span>
+        <span class="meta">${esc(r.vendor)} · 품절 · <span class="num">${r.qty?esc(r.qty):"수량 미확인"}</span>${r.price?` · 단가 <span class="num">${esc(r.price)}</span>`:""}</span>
+      </div>
+      <div class="r">
+        <span class="money num">${won(r.amount)}</span>
+        <span class="date num">${md(r.date)} 발주 · <span class="age${a>=7?" old":""}">${a}일</span></span>
+      </div></summary>
+      <div class="detail">
+        ${kv([["구분","구매처 품절"],["구매처",esc(r.vendor)],["품목명[규격]",esc(r.item)],["수량",r.qty?`<span class="num">${esc(r.qty)}</span>`:null],["단가",r.price?`<span class="num">${esc(r.price)}원</span>`:null],["금액",r.amount!=null?`<span class="num">${won(r.amount)}</span>`:null],["발주일",`<span class="num">${esc(r.date)}</span>`],["경과",`<span class="age${a>=7?" old":""}">${a}일</span>`],["발주번호",r.orderNo?`<span class="num">${esc(r.orderNo)}</span>`:null]])}
+        ${histBlock(r.history)}
+        ${vendorBlock(r.vendor)}
+      </div></details>`; };
+  const sold = document.getElementById("sec-soldout");
+  sold.innerHTML = `<div class="sh"><h2>구매처 품절</h2><span class="sum num">${soldCount}품목 · ${won(soldTotal)}</span></div>
+    <div class="list">${sorted.map(soldRow).join("")}</div>
+    `;
+
+  const doneEl = document.getElementById("sec-done");
+  doneEl.innerHTML = `<summary><span>오늘 완료</span><span class="sum num">${d.doneToday.length}건 · ${won(doneSum)} ▾</span></summary>
+    <div class="list">${d.doneToday.map(r=>`<details class="row"><summary><div class="l"><span class="item"><span class="chev">▶</span> ${esc(r.item)}</span>
+      <span class="meta">${esc(r.vendor)} · ${esc(r.note)}</span><span class="tags"><span class="tag num">${esc(r.no)}</span></span></div>
+      <div class="r"><span class="money num">${won(r.amount)}</span><span class="date ok">완료</span></div></summary>
+      <div class="detail">${kv([["구매번호",`<span class="num">${esc(r.no)}</span>`],["구매처",esc(r.vendor)],["품목·수량",esc(r.item)],["금액(VAT 포함)",`<span class="num">${won(r.amount)}</span>`],["완료 근거",esc(r.note)]])}
+      ${histBlock(r.history)}${vendorBlock(r.vendor)}</div></details>`).join("")}</div>`;
+}
+
+/* data.json을 1분마다 다시 불러와 화면을 갱신합니다. 펼쳐 둔 항목은 그대로 유지합니다. */
+function openKeys(){ return [...document.querySelectorAll("details[open]")].map(el=>el.id||el.querySelector("summary")?.textContent.trim()); }
+function restoreOpen(keys){ const set=new Set(keys); document.querySelectorAll("details").forEach(el=>{ const k=el.id||el.querySelector("summary")?.textContent.trim(); if(set.has(k)) el.open=true; }); }
+let lastJson="";
+async function load(){
+  const live=document.getElementById("live");
+  try{
+    const res=await fetch("data.json?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok) throw new Error(res.status);
+    const txt=await res.text();
+    if(txt!==lastJson){ const keys=openKeys(); DATA=JSON.parse(txt); render(); restoreOpen(keys); lastJson=txt; }
+    live.className="live"; live.textContent="1분마다 자동 갱신 · 마지막 확인 "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){ live.className="live err"; live.textContent="최신 데이터를 불러오지 못했습니다. 잠시 후 다시 시도합니다."; }
+}
+load();
+setInterval(load,60000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load(); });
+</script>
+</body>
+</html>
