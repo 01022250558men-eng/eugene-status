@@ -112,17 +112,20 @@ details.row[open] .chev{transform:rotate(90deg)}
   <div class="foot">
     <span class="live" id="live"></span>
     <span>금액은 모두 VAT 포함 총액입니다. 자료에 근거가 없는 값은 '미확인'으로 표시했습니다.</span>
-    <span>파란 배경은 오늘 들어온 발주, 주황 굵은 글씨는 발주 후 7일 이상 지난 품절입니다.</span>
+    <span>파란 배경은 오늘 들어온 발주, 주황 굵은 글씨는 발주 후 7일 이상 지난 품절입니다. 품절은 같은 품목끼리, 규격 작은 순으로 보입니다.</span>
   </div>
 </div>
 
+<script src="soldsort.js"></script>
 <script>
 let DATA=null;
 
 const won = n => n==null ? "미확인" : Math.round(n).toLocaleString("ko-KR")+"원";
 const sum = a => a.reduce((s,r)=>s+(r.amount||0),0);
 const md = d => { const [,m,dd] = d.split("-"); return `${+m}/${+dd}`; };
-const days = d => Math.round((new Date(DATA.today) - new Date(d)) / 86400000);
+/* 경과일은 보는 날(한국 시각) 기준으로 매일 자동으로 늘어납니다 */
+const kstToday = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const days = d => Math.round((new Date(kstToday() > DATA.today ? kstToday() : DATA.today) - new Date(d)) / 86400000);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmtN = n => n.toLocaleString("ko-KR",{maximumFractionDigits:2});
 
@@ -202,14 +205,13 @@ function render(){
   section("sec-direct", "직출", d.direct, orderRow("직출"));
   section("sec-hq", "본사입고", d.hq, orderRow("본사입고"));
 
-  const soldRow = r => { const a = days(r.date); return `<details class="row"><summary>
+  const soldRow = r => { const a = days(r.date), x = SoldSort.split(r.item), nm = x.name.replace(/\((?:SUS|S)?304\)/i, ""); return `<details class="row"><summary>
       <div class="l">
-        <span class="item"><span class="chev">▶</span> ${esc(r.item)}</span>
-        <span class="meta">${esc(r.vendor)} · 품절 · <span class="num">${r.qty?esc(r.qty):"수량 미확인"}</span>${r.price?` · 단가 <span class="num">${esc(r.price)}</span>`:""}</span>
+        <span class="item"><span class="chev">▶</span> ${esc(SoldSort.shortVendor(r.vendor, d.vendors))} ${esc(nm)} <span class="num">${esc(x.spec)}</span> <span class="age${a>=7?" old":""}">${a}일</span></span>
+        <span class="meta"><span class="num">${r.qty?esc(r.qty):"수량 미확인"}</span>${r.price?` · 단가 <span class="num">${esc(r.price)}</span>`:""} · ${md(r.date)} 발주</span>
       </div>
       <div class="r">
         <span class="money num">${won(r.amount)}</span>
-        <span class="date num">${md(r.date)} 발주 · <span class="age${a>=7?" old":""}">${a}일</span></span>
       </div></summary>
       <div class="detail">
         ${kv([["구분","구매처 품절"],["구매처",esc(r.vendor)],["품목명[규격]",esc(r.item)],["수량",r.qty?`<span class="num">${esc(r.qty)}</span>`:null],["단가",r.price?`<span class="num">${esc(r.price)}원</span>`:null],["금액",r.amount!=null?`<span class="num">${won(r.amount)}</span>`:null],["발주일",`<span class="num">${esc(r.date)}</span>`],["경과",`<span class="age${a>=7?" old":""}">${a}일</span>`],["발주번호",r.orderNo?`<span class="num">${esc(r.orderNo)}</span>`:null]])}
@@ -218,7 +220,7 @@ function render(){
       </div></details>`; };
   const sold = document.getElementById("sec-soldout");
   sold.innerHTML = `<div class="sh"><h2>구매처 품절</h2><span class="sum num">${soldCount}품목 · ${won(soldTotal)}</span></div>
-    <div class="list">${sorted.map(soldRow).join("")}</div>
+    <div class="list">${SoldSort.sortSoldout(d.soldout).map(soldRow).join("")}</div>
     `;
 
   const doneEl = document.getElementById("sec-done");
