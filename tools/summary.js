@@ -13,7 +13,7 @@ const out = [
   `오늘 완료 ${D.doneToday.length}건 ${won(sum(D.doneToday))} | 품절 ${D.soldout.length}품목 ${won(sum(D.soldout))}`,
   oldest ? `최우선: ${md(oldest.date)} ${oldest.vendor} ${oldest.item} ${days(oldest.date)}일째 미입고` : ""
 ].filter(Boolean);
-const row = r => `- ${md(r.date)} | ${r.item} | ${r.vendor} → ${r.to} | ${r.qty} | ${won(r.amount)} | ${r.status}`;
+const row = r => `- ${r.no} | ${r.item} | ${r.vendor} → ${r.to} | ${r.qty} | ${won(r.amount)} | ${r.status}`;
 out.push("", `[직출 ${D.direct.length}건]`, ...(D.direct.length ? D.direct.map(row) : ["- 없음"]));
 out.push("", `[본사입고 ${D.hq.length}건]`, ...(D.hq.length ? D.hq.map(row) : ["- 없음"]));
 const sold = [...D.soldout].sort((a, b) => a.date.localeCompare(b.date));
