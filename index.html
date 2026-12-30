@@ -60,6 +60,7 @@ section{display:flex;flex-direction:column;gap:8px}
 .tag{font-size:.72rem;padding:1px 7px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
 .tag.newtag{background:var(--accent);color:var(--surface);border-color:var(--accent)}
 .tag.pend{color:var(--warn);border-color:var(--warn);background:var(--warn-bg)}
+.eta{display:block;font-size:.84rem;color:var(--ok);font-weight:600}
 .age{font-size:.8rem;color:var(--muted);white-space:nowrap}
 .age.old{color:var(--warn);font-weight:700}
 .row.unk .item{color:var(--muted)}
@@ -208,13 +209,14 @@ function render(){
   const soldRow = r => { const a = days(r.date), x = SoldSort.split(r.item), nm = x.name.replace(/\((?:SUS|S)?304\)/i, ""); return `<details class="row"><summary>
       <div class="l">
         <span class="item"><span class="chev">▶</span> ${esc(SoldSort.shortVendor(r.vendor, d.vendors))} ${esc(nm)} <span class="num">${esc(x.spec)}</span> <span class="age${a>=7?" old":""}">${a}일</span></span>
-        <span class="meta"><span class="num">${r.qty?esc(r.qty):"수량 미확인"}</span>${r.price?` · 단가 <span class="num">${esc(r.price)}</span>`:""} · ${md(r.date)} 발주</span>
+        <span class="meta"><span class="num">${r.qty?esc(r.qty):"수량 미확인"}</span>${r.price?` · 단가 <span class="num">${esc(r.price)}</span>`:""} · ${md(r.date)} 발주</span>${r.eta?`
+        <span class="eta">입고예정 ${esc(r.eta)}</span>`:""}
       </div>
       <div class="r">
         <span class="money num">${won(r.amount)}</span>
       </div></summary>
       <div class="detail">
-        ${kv([["구분","구매처 품절"],["구매처",esc(r.vendor)],["품목명[규격]",esc(r.item)],["수량",r.qty?`<span class="num">${esc(r.qty)}</span>`:null],["단가",r.price?`<span class="num">${esc(r.price)}원</span>`:null],["금액",r.amount!=null?`<span class="num">${won(r.amount)}</span>`:null],["발주일",`<span class="num">${esc(r.date)}</span>`],["경과",`<span class="age${a>=7?" old":""}">${a}일</span>`],["발주번호",r.orderNo?`<span class="num">${esc(r.orderNo)}</span>`:null]])}
+        ${kv([["구분","구매처 품절"],["구매처",esc(r.vendor)],["품목명[규격]",esc(r.item)],["수량",r.qty?`<span class="num">${esc(r.qty)}</span>`:null],["단가",r.price?`<span class="num">${esc(r.price)}원</span>`:null],["금액",r.amount!=null?`<span class="num">${won(r.amount)}</span>`:null],["발주일",`<span class="num">${esc(r.date)}</span>`],["경과",`<span class="age${a>=7?" old":""}">${a}일</span>`],["발주번호",r.orderNo?`<span class="num">${esc(r.orderNo)}</span>`:null],["입고예정",r.eta?esc(r.eta):null]])}
         ${histBlock(r.history)}
         ${vendorBlock(r.vendor)}
       </div></details>`; };
