@@ -20,5 +20,8 @@ out.push("", `[본사입고 ${D.hq.length}건]`, ...(D.hq.length ? D.hq.map(row)
 const S = require(path.join(__dirname, "..", "soldsort.js"));
 const sold = S.sortSoldout(D.soldout);
 out.push("", `[구매처 품절 ${sold.length}품목, 같은 품목·규격 작은 순]`, ...sold.map(r => { const x = S.split(r.item); return `- ${S.shortVendor(r.vendor, D.vendors)} ${x.name.replace(/\((?:SUS|S)?304\)/i, "")} ${x.spec} ${days(r.date)}일${days(r.date) >= 7 ? " ⚠" : ""} | ${r.qty || "수량 미확인"} | ${won(r.amount)}${r.eta ? ` | 입고예정 ${r.eta}` : ""}`; }));
-out.push("", `[오늘 완료 ${D.doneToday.length}건]`, ...D.doneToday.map(r => `- ${r.no} | ${r.vendor} | ${r.item} | ${won(r.amount)} | ${r.note}`));
+const kt = kst > D.today ? kst : D.today, ago = dt => Math.round((new Date(kt) - new Date(dt)) / 86400000);
+const recent = [...D.doneToday.map(r => ({...r, date: D.today})), ...(D.recentDone || [])].filter(r => ago(r.date) <= 2).sort((a, b) => b.date.localeCompare(a.date));
+const dl = dt => { const a = ago(dt); return a === 0 ? "오늘" : a === 1 ? "어제" : md(dt); };
+out.push("", `[업무완료 ${recent.length}건 ${won(sum(recent))}, 최근 2일]`, ...(recent.length ? recent.map(r => `- ${dl(r.date)} | ${r.no} | ${r.vendor} | ${r.item} | ${won(r.amount)} | ${r.note}`) : ["- 없음"]));
 console.log(out.join("\n"));

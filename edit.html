@@ -600,6 +600,7 @@ document.addEventListener("click", e => {
       names.push(`${r.no} ${r.item}`);
     }
     for (const x of confirms){ if (x.already) continue; if (x.match === "__none") x.match = null; names.push(applyConfirm(x)); }
+    if (DATA.today && DATA.today !== today){ DATA.recentDone = [...(DATA.doneToday||[]).map(r=>({date:DATA.today,...r})), ...(DATA.recentDone||[])].filter(r => (new Date(today) - new Date(r.date)) / 86400000 <= 2); DATA.doneToday = []; }
     DATA.today = today; parsed = []; dirty = true;
     tab = orders[0]?.type || "doneToday"; render();
     save(`반영: ${names.join(", ")}`.slice(0, 200));
